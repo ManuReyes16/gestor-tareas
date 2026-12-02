@@ -13,3 +13,13 @@ body.oscuro {
     background-color: #222;
     color: #eee;
 }
+
+#error-form {
+    color: #a32121;
+    font-size: 0.875rem;
+    margin: 4px 0;
+}
+
+.oscuro #error-form {
+    color: #ffabab;
+}

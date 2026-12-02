@@ -37,4 +37,8 @@ export function render() {
   const pendientes = contarPendientes(estado.tareas);
   const resumen = document.querySelector("#resumen");
   resumen.textContent = `Tienes ${pendientes} tareas pendientes`;
+
+  const completadas = estado.tareas.length - pendientes;
+  const btnLimpiar = document.querySelector("#btn-limpiar");
+  btnLimpiar.disabled = completadas === 0;
 }
