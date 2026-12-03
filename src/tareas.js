@@ -8,7 +8,8 @@ export function contarCompletadas(tareas) {
 
 export function agregarTarea(tareas, texto, etiqueta = "general") {
   const id = Math.max(0, ...tareas.map((tarea) => tarea.id)) + 1;
-  return [...tareas, { id, texto, etiqueta, completada: false }];
+  const nuevaTarea = { id, texto, etiqueta, completada: false };
+  return [...tareas, nuevaTarea];
 }
 
 export function toggleTarea(tareas, id) {
@@ -32,14 +33,16 @@ export function obtenerEtiquetas(tareas) {
 export function filtrarTareas(tareas, opciones = {}) {
   const { busqueda = "", filtro = "todas", pendientesPrimero = false, filtroEtiqueta = "todas" } = opciones;
   const termino = busqueda.trim().toLowerCase();
-  const etiquetaElegida = filtroEtiqueta === "etiqueta:todas" ? "todas" : filtroEtiqueta;
 
   const visibles = tareas.filter((tarea) => {
     const etiqueta = tarea.etiqueta ?? "general";
+
     if (filtro === "pendientes" && tarea.completada) return false;
     if (filtro === "completadas" && !tarea.completada) return false;
-    if (filtroEtiqueta !== "todas" && etiqueta !== etiquetaElegida) return false;
-    return tarea.texto.toLowerCase().includes(termino) || etiqueta.includes(termino);
+    if (filtroEtiqueta !== "todas" && etiqueta !== filtroEtiqueta) return false;
+    if (termino && !tarea.texto.toLowerCase().includes(termino)) return false;
+
+    return true;
   });
 
   return pendientesPrimero
@@ -47,33 +50,28 @@ export function filtrarTareas(tareas, opciones = {}) {
     : visibles;
 }
 
-// Predicción: «js-dom» da true sin anclas y false con ellas.
-// «ab1» da false con la primera expresión y «dom» da true con la segunda.
-// Fallo 2: «dom!!» se aceptaba porque la expresión sin ^ y $ solo comprobaba una parte de la etiqueta.
-const formatoEtiqueta = /^[a-z0-9-]{2,15}$/;
+const REGEX_ETIQUETA = /^[a-záéíóúñ0-9-]{2,15}$/;
 
 export function validarNuevaTarea(texto, etiqueta, tareas) {
-  texto = texto.trim();
-  etiqueta = etiqueta.trim().toLowerCase();
+  const textoLimpio = texto.trim();
+  const etiquetaLimpia = etiqueta.trim().toLowerCase();
   const errores = { texto: "", etiqueta: "" };
 
-  if (!texto) {
+  if (textoLimpio === "") {
     errores.texto = "Escribe una tarea antes de añadir.";
-  } else if (texto.length < 3) {
+  } else if (textoLimpio.length < 3) {
     errores.texto = "La tarea debe tener al menos 3 caracteres.";
-  } else if (texto.length > 80) {
-    errores.texto = "La tarea debe tener como máximo 80 caracteres.";
-  } else if (tareas.some((tarea) => tarea.texto.trim().toLowerCase() === texto.toLowerCase())) {
+  } else if (tareas.some((tarea) => tarea.texto.trim().toLowerCase() === textoLimpio.toLowerCase())) {
     errores.texto = "Esa tarea ya está en la lista.";
   }
 
-  if (etiqueta && !formatoEtiqueta.test(etiqueta)) {
-    errores.etiqueta = "Solo minúsculas, números y guiones (de 2 a 15 caracteres).";
+  if (etiquetaLimpia && !REGEX_ETIQUETA.test(etiquetaLimpia)) {
+    errores.etiqueta = "La etiqueta debe tener de 2 a 15 caracteres: solo letras, números o guiones, sin espacios.";
   }
 
   return {
-    esValido: !errores.texto && !errores.etiqueta,
+    esValido: errores.texto === "" && errores.etiqueta === "",
     errores,
-    datos: { texto, etiqueta: etiqueta || "general" },
+    datos: { texto: textoLimpio, etiqueta: etiquetaLimpia || "general" },
   };
 }

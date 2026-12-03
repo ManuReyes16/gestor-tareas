@@ -1,9 +1,7 @@
 import "./style.css";
 import { estado } from "./estado.js";
 import { render } from "./dom.js";
-import {
-  agregarTarea, toggleTarea, borrarTarea, borrarCompletadas, obtenerEtiquetas, validarNuevaTarea,
-} from "./tareas.js";
+import { agregarTarea, toggleTarea, borrarTarea, borrarCompletadas, obtenerEtiquetas, validarNuevaTarea } from "./tareas.js";
 import { cargarTema, guardarTema, guardarTareas, guardarPreferencias } from "./storage.js";
 
 const btnTema = document.querySelector("#btn-tema");
@@ -23,13 +21,14 @@ const btnResetFiltros = document.querySelector("#btn-reset-filtros");
 
 function actualizarTareas(nuevasTareas) {
   estado.tareas = nuevasTareas;
-  const etiquetaElegida = estado.filtroEtiqueta === "etiqueta:todas" ? "todas" : estado.filtroEtiqueta;
 
-  if (estado.filtroEtiqueta !== "todas" && !obtenerEtiquetas(nuevasTareas).includes(etiquetaElegida)) {
+  const etiquetas = obtenerEtiquetas(estado.tareas);
+
+  if (estado.filtroEtiqueta !== "todas" && !etiquetas.includes(estado.filtroEtiqueta)) {
     estado.filtroEtiqueta = "todas";
   }
 
-  guardarTareas(nuevasTareas);
+  guardarTareas(estado.tareas);
   render();
 }
 
@@ -56,52 +55,62 @@ document.addEventListener("keydown", (evento) => {
 function mostrarError(input, parrafoError, mensaje) {
   parrafoError.textContent = mensaje;
   input.classList.toggle("invalido", Boolean(mensaje));
-  input.setAttribute("aria-invalid", String(Boolean(mensaje)));
 }
 
-inputTarea.addEventListener("input", () => mostrarError(inputTarea, errorTarea, ""));
-inputEtiqueta.addEventListener("input", () => mostrarError(inputEtiqueta, errorEtiqueta, ""));
+inputTarea.addEventListener("input", () => {
+  mostrarError(inputTarea, errorTarea, "");
+});
+
+inputEtiqueta.addEventListener("input", () => {
+  mostrarError(inputEtiqueta, errorEtiqueta, "");
+});
 
 formTarea.addEventListener("submit", (evento) => {
   evento.preventDefault();
-  const { esValido, errores, datos } = validarNuevaTarea(inputTarea.value, inputEtiqueta.value, estado.tareas);
-  mostrarError(inputTarea, errorTarea, errores.texto);
-  mostrarError(inputEtiqueta, errorEtiqueta, errores.etiqueta);
 
-  if (!esValido) {
-    const primerCampo = errores.texto ? inputTarea : inputEtiqueta;
-    primerCampo.focus();
+  const resultado = validarNuevaTarea(inputTarea.value, inputEtiqueta.value, estado.tareas);
+
+  mostrarError(inputTarea, errorTarea, resultado.errores.texto);
+  mostrarError(inputEtiqueta, errorEtiqueta, resultado.errores.etiqueta);
+
+  if (!resultado.esValido) {
+    if (resultado.errores.texto) {
+      inputTarea.focus();
+    } else {
+      inputEtiqueta.focus();
+    }
+
     return;
   }
 
-  actualizarTareas(agregarTarea(estado.tareas, datos.texto, datos.etiqueta));
+  const nuevasTareas = agregarTarea(estado.tareas, resultado.datos.texto, resultado.datos.etiqueta);
+  actualizarTareas(nuevasTareas);
+
   inputTarea.value = "";
   inputEtiqueta.value = "";
   inputTarea.focus();
 });
-
-function actualizarPreferencias() {
-  const { filtro, pendientesPrimero } = estado;
-  guardarPreferencias({ filtro, pendientesPrimero });
-  render();
-}
 
 inputBusqueda.addEventListener("input", (evento) => {
   estado.busqueda = evento.target.value;
   render();
 });
 
+function actualizarPreferencias() {
+  guardarPreferencias({
+    filtro: estado.filtro,
+    pendientesPrimero: estado.pendientesPrimero,
+  });
+
+  render();
+}
+
 selectFiltro.addEventListener("change", (evento) => {
-  // Predicción: value devuelve "pendientes", el valor que reconoce filtrarTareas.
   estado.filtro = evento.target.value;
-  // Fallo 3: guardar la lista filtrada en estado.tareas hacía desaparecer
-  // las completadas incluso al volver a «Todas».
   actualizarPreferencias();
 });
 
 chkPendientesPrimero.addEventListener("change", (evento) => {
-  // Predicción A: "on", false, true. Predicción B: 2, 2, true porque sort muta el array.
-  // Fallo 4: value devolvía "on" incluso al desmarcar, así que las pendientes seguían arriba.
   estado.pendientesPrimero = evento.target.checked;
   actualizarPreferencias();
 });
@@ -115,6 +124,7 @@ function sincronizarFiltros() {
   inputBusqueda.value = estado.busqueda;
   selectFiltro.value = estado.filtro;
   chkPendientesPrimero.checked = estado.pendientesPrimero;
+  selectEtiqueta.value = estado.filtroEtiqueta;
 }
 
 btnResetFiltros.addEventListener("click", () => {
@@ -122,6 +132,7 @@ btnResetFiltros.addEventListener("click", () => {
   estado.filtro = "todas";
   estado.pendientesPrimero = false;
   estado.filtroEtiqueta = "todas";
+
   sincronizarFiltros();
   actualizarPreferencias();
 });
@@ -150,7 +161,9 @@ btnLimpiar.addEventListener("click", () => {
 });
 
 btnVaciar.addEventListener("click", () => {
-  if (confirm("¿Seguro que quieres borrar todas las tareas?")) {
+  const confirmar = confirm("¿Seguro que quieres borrar todas las tareas?");
+
+  if (confirmar) {
     actualizarTareas([]);
   }
 });
@@ -158,5 +171,3 @@ btnVaciar.addEventListener("click", () => {
 aplicarTema(cargarTema());
 sincronizarFiltros();
 render();
-
-console.table(estado.tareas);

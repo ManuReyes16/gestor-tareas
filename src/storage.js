@@ -1,54 +1,55 @@
-// Predicción: C1 muestra "[object Object]"; C2, "428" y "string".
-// C3 devuelve []; C4 devuelve null porque la clave no existe.
-const claveTareas = "gestor_tareas_v1";
-const claveTema = "gestor_tema_v1";
-const clavePreferencias = "gestor_preferencias_v1";
+const CLAVE_TAREAS = "gestor_tareas_v1";
+const CLAVE_TEMA = "gestor_tema_v1";
+const CLAVE_PREFERENCIAS = "gestor_preferencias_v1";
 
 export function cargarTareas(tareasPorDefecto) {
-  // Fallo 1: tratar "[]" como ausencia recuperaba las tareas de ejemplo.
-  // Un JSON roto dejaba la pantalla en blanco si JSON.parse se ejecutaba sin try/catch.
-  try {
-    const guardado = localStorage.getItem(claveTareas);
-    if (guardado === null) return tareasPorDefecto;
+  const guardado = localStorage.getItem(CLAVE_TAREAS);
 
+  if (guardado === null) {
+    return tareasPorDefecto;
+  }
+
+  try {
     const tareas = JSON.parse(guardado);
-    return Array.isArray(tareas) ? tareas : tareasPorDefecto;
-  } catch {
+
+    if (Array.isArray(tareas)) {
+      return tareas;
+    }
+
+    return tareasPorDefecto;
+  } catch (error) {
     return tareasPorDefecto;
   }
 }
 
 export function guardarTareas(tareas) {
-  localStorage.setItem(claveTareas, JSON.stringify(tareas));
+  localStorage.setItem(CLAVE_TAREAS, JSON.stringify(tareas));
 }
 
 export function cargarTema() {
-  return localStorage.getItem(claveTema) === "oscuro";
+  const tema = localStorage.getItem(CLAVE_TEMA);
+  return tema === "oscuro";
 }
 
 export function guardarTema(esOscuro) {
-  localStorage.setItem(claveTema, esOscuro ? "oscuro" : "claro");
+  localStorage.setItem(CLAVE_TEMA, esOscuro ? "oscuro" : "claro");
 }
 
-// La búsqueda suele ser temporal y la etiqueta elegida puede dejar de existir.
 export function cargarPreferencias() {
-  const porDefecto = { filtro: "todas", pendientesPrimero: false };
+  const guardado = localStorage.getItem(CLAVE_PREFERENCIAS);
+  const preferenciasPorDefecto = { filtro: "todas", pendientesPrimero: false };
+
+  if (guardado === null) {
+    return preferenciasPorDefecto;
+  }
 
   try {
-    const preferencias = JSON.parse(localStorage.getItem(clavePreferencias));
-    if (!preferencias) return porDefecto;
-
-    return {
-      filtro: ["todas", "pendientes", "completadas"].includes(preferencias.filtro)
-        ? preferencias.filtro
-        : porDefecto.filtro,
-      pendientesPrimero: preferencias.pendientesPrimero === true,
-    };
-  } catch {
-    return porDefecto;
+    return JSON.parse(guardado);
+  } catch (error) {
+    return preferenciasPorDefecto;
   }
 }
 
 export function guardarPreferencias(preferencias) {
-  localStorage.setItem(clavePreferencias, JSON.stringify(preferencias));
+  localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(preferencias));
 }

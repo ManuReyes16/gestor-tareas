@@ -1,28 +1,38 @@
-
 import { estado } from "./estado.js";
 import { contarPendientes, contarCompletadas, filtrarTareas, obtenerEtiquetas } from "./tareas.js";
 
 export function render() {
   const lista = document.querySelector("#lista");
+  const resumen = document.querySelector("#resumen");
+  const btnLimpiar = document.querySelector("#btn-limpiar");
+  const btnVaciar = document.querySelector("#btn-vaciar");
   const selectEtiqueta = document.querySelector("#filtro-etiqueta");
-  const visibles = filtrarTareas(estado.tareas, estado);
 
-  const todas = document.createElement("option");
-  todas.value = "todas";
-  todas.textContent = "Todas las etiquetas";
-  selectEtiqueta.replaceChildren(todas);
-  obtenerEtiquetas(estado.tareas).forEach((etiqueta) => {
+  const visibles = filtrarTareas(estado.tareas, {
+    busqueda: estado.busqueda,
+    filtro: estado.filtro,
+    pendientesPrimero: estado.pendientesPrimero,
+    filtroEtiqueta: estado.filtroEtiqueta,
+  });
+
+  const opcionTodas = document.createElement("option");
+  opcionTodas.value = "todas";
+  opcionTodas.textContent = "Todas las etiquetas";
+  selectEtiqueta.replaceChildren(opcionTodas);
+
+  const etiquetas = obtenerEtiquetas(estado.tareas);
+
+  etiquetas.forEach((etiqueta) => {
     const opcion = document.createElement("option");
-    opcion.value = etiqueta === "todas" ? "etiqueta:todas" : etiqueta;
+    opcion.value = etiqueta;
     opcion.textContent = etiqueta;
     selectEtiqueta.append(opcion);
   });
+
   selectEtiqueta.value = estado.filtroEtiqueta;
 
-  // 1. Vaciamos la lista para repintar desde cero
   lista.replaceChildren();
 
-  // 2. Iteramos sobre los datos y generamos los nodos correspondientes
   visibles.forEach((tarea) => {
     const li = document.createElement("li");
     li.dataset.id = String(tarea.id);
@@ -35,7 +45,7 @@ export function render() {
     etiqueta.classList.add("etiqueta");
     etiqueta.textContent = tarea.etiqueta ?? "general";
 
-    if (tarea.completada === true) {
+    if (tarea.completada) {
       li.classList.add("completada");
     }
 
@@ -59,17 +69,15 @@ export function render() {
     vacio.textContent = estado.tareas.length === 0
       ? "No hay tareas todavía."
       : "Ninguna tarea coincide con los filtros.";
+
     lista.append(vacio);
   }
 
-  // 3. Sincronizamos el recuento de tareas
   const pendientes = contarPendientes(estado.tareas);
   const completadas = contarCompletadas(estado.tareas);
-  const resumen = document.querySelector("#resumen");
+
   resumen.textContent = `${completadas} completadas · ${pendientes} pendientes · Mostrando ${visibles.length} de ${estado.tareas.length}`;
 
-  const btnLimpiar = document.querySelector("#btn-limpiar");
   btnLimpiar.disabled = completadas === 0;
-  const btnVaciar = document.querySelector("#btn-vaciar");
   btnVaciar.disabled = estado.tareas.length === 0;
 }

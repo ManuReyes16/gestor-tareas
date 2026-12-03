@@ -7,9 +7,12 @@ const tareasIniciales = [
   { id: 4, texto: "Mostrar las tareas en pantalla", etiqueta: "dom", completada: false },
 ];
 
+const preferencias = cargarPreferencias();
+
 export const estado = {
   tareas: cargarTareas(tareasIniciales),
-  ...cargarPreferencias(),
   busqueda: "",
+  filtro: preferencias.filtro,
+  pendientesPrimero: preferencias.pendientesPrimero,
   filtroEtiqueta: "todas",
 };
